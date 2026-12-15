@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.example.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:imeSubtypeLocale="ar"
+        android:imeSubtypeMode="voice"
+        android:label="@string/ime_subtype_ar" />
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:imeSubtypeLocale="en_US"
+        android:imeSubtypeMode="voice"
+        android:label="@string/ime_subtype_en" />
+    <subtype
+        android:icon="@mipmap/ic_launcher"
+        android:imeSubtypeLocale="id_ID"
+        android:imeSubtypeMode="voice"
+        android:label="@string/ime_subtype_id" />
+</input-method>

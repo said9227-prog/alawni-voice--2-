@@ -1,0 +1,6 @@
+{
+  "name": "Alawni Voice",
+  "description": "Offline Arabic, English, and Indonesian speech-to-text dictation studio and voice keyboard powered by Sherpa-ONNX.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

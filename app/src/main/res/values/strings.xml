@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Alawni Voice</string>
+    <string name="app_subtitle_ar">العوني للإملاء الصوتي</string>
+    <string name="ime_service_name">لوحة مفاتيح العوني الصوتية</string>
+    <string name="ime_subtype_ar">العربية (صوتي)</string>
+    <string name="ime_subtype_en">English (Voice)</string>
+    <string name="ime_subtype_id">Bahasa Indonesia (Suara)</string>
+    <string name="offline_badge">يعمل محلياً دون إنترنت</string>
+    <string name="welcome_title">مرحباً بك في العوني للإملاء الصوتي</string>
+    <string name="welcome_subtitle">اختر حزمة التعرف على الصوت التي تريد تنزيلها</string>
+    <string name="mic_permission_rationale">يحتاج التطبيق إلى إذن الميكروفون للاستماع إلى صوتك وتحويله إلى نص محلياً على جهازك دون إرسال أي تسجيلات للإنترنت.</string>
+    <string name="notification_channel_name">خدمة الإملاء الصوتي المحلي</string>
+    <string name="notification_listening_title">العوني للإملاء الصوتي نشط</string>
+    <string name="notification_listening_text">يتم تحويل الصوت إلى نص محلياً دون إنترنت</string>
+    <string name="floating_channel_name">الزر العائم للأوامر الصوتية</string>
+    <string name="floating_service_title">الزر العائم (وضع توفير الطاقة)</string>
+    <string name="floating_service_text">في وضع السكون • يعمل عند الضغط فقط ثم يحرر الذاكرة تلقائياً</string>
+    <string name="floating_tile_label">الزر الصوتي العائم</string>
+    <string name="overlay_permission_rationale">يحتاج التطبيق إلى إذن الظهور فوق التطبيقات الأخرى لعرض زر الميكروفون العائم في أي شاشة.</string>
+</resources>

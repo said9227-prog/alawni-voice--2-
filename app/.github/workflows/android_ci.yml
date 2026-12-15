@@ -1,0 +1,160 @@
+name: Android CI - ALAWNI VOICE
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alawni-voice-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_and_test:
+    name: Build, Test, and Package Release APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+
+      - name: Install Android SDK Platform 36.1 and Build Tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-36.1" "build-tools;36.0.0"
+          sdkmanager --list_installed
+          test -d "$ANDROID_HOME/platforms/android-36.1"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+
+      - name: Verify Sherpa-ONNX AAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/libs
+          if [ -s app/libs/sherpa-onnx.aar ]; then
+            file app/libs/sherpa-onnx.aar
+            ls -lh app/libs/sherpa-onnx.aar
+          else
+            echo "Sherpa-ONNX AAR is not committed; Gradle must download the pinned AAR."
+          fi
+
+      - name: Grant execute permission for Gradle Wrapper
+        run: chmod +x gradlew
+
+      - name: Verify Java and Gradle wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -version
+          ./gradlew --version
+
+      - name: Run Unit & Robolectric Tests
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace --info 2>&1 | tee test-build.log
+
+      - name: Prepare Release Signing Keystore
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASS: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$GITHUB_WORKSPACE/my-upload-key.jks"
+            test -s "$GITHUB_WORKSPACE/my-upload-key.jks"
+            if [ -z "$SECRET_STORE_PASS" ] || [ -z "$SECRET_KEY_PASS" ]; then
+              echo "Upload keystore configured but STORE_PASSWORD or KEY_PASSWORD is missing."
+              exit 1
+            fi
+            {
+              echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/my-upload-key.jks"
+              echo "STORE_PASSWORD=$SECRET_STORE_PASS"
+              echo "KEY_PASSWORD=$SECRET_KEY_PASS"
+            } >> "$GITHUB_ENV"
+          else
+            echo "No persistent upload keystore configured; generating temporary CI key."
+            keytool -genkeypair -noprompt -v \
+              -keystore "$GITHUB_WORKSPACE/ci-upload-key.jks" \
+              -storepass "alawni_ci_store" \
+              -alias "upload" \
+              -keypass "alawni_ci_store" \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -dname "CN=Alawni Voice CI, O=Alawni, C=YE"
+            {
+              echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/ci-upload-key.jks"
+              echo "STORE_PASSWORD=alawni_ci_store"
+              echo "KEY_PASSWORD=alawni_ci_store"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Release APK
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon :app:assembleRelease --stacktrace --info 2>&1 | tee release-build.log
+
+      - name: Verify APK Output, Signature, and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
+          test -n "$APK_PATH"
+          test -s "$APK_PATH"
+          ls -lh "$APK_PATH"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK_PATH"
+          sha256sum "$APK_PATH"
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            app/build/reports/tests/
+            test-build.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload Build Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            release-build.log
+            test-build.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload Release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alawni-voice-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
