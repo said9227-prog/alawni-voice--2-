@@ -74,7 +74,7 @@ if (!sherpaOnnxAar.exists() || sherpaOnnxAar.length() < 1_000_000L) {
 
 android {
   namespace = "com.example"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
+  compileSdk = 36
 
   defaultConfig {
     applicationId = "com.aistudio.alawnivoice.qrzmpw"
